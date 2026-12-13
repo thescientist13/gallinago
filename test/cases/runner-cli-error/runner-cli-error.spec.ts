@@ -41,7 +41,7 @@ describe('CLI Error Handling', function() {
     it('should throw an error that rootDir is not absolute', async function() {
       const runner = new Runner();
       await assert.rejects(
-        runner.setup('../../test/fixtures/cli.ts'),
+        runner.setup({ rootDir: '../../test/fixtures/cli.ts' }),
         (error) => error === 'Error: rootDir is not an absolute path'
       );
     });

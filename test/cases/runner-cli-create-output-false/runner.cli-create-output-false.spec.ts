@@ -24,7 +24,7 @@ describe('CLI Fixture', function() {
 
     before(async function() {
       runner = new Runner();
-      await runner.setup(outputPath, { create: false });
+      await runner.setup({ rootDir: outputPath, create: false });
     });
 
     it('should have created the output folder', function() {

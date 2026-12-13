@@ -11,7 +11,7 @@ describe('URL paths', function() {
     const runner = new Runner();
 
     before(async function() {
-      await runner.setup(output);
+      await runner.setup({ rootDir: output });
       await runner.runCommand(script, { args: ['hello world'] });
     });
 
@@ -39,7 +39,7 @@ describe('URL paths', function() {
       const url = new URL('https://example.com/cli.js');
       const runner = new Runner();
 
-      await assert.rejects(runner.setup(url), TypeError);
+      await assert.rejects(runner.setup({ rootDir: url }), TypeError);
       await assert.rejects(runner.runCommand(url), TypeError);
       assert.equal(runner.childProcess, null);
     });

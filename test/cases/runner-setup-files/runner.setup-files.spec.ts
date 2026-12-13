@@ -13,7 +13,8 @@ describe('setup files', function() {
     const runner = new Runner();
 
     before(async function() {
-      await runner.setup(fileURLToPath(output), {
+      await runner.setup({
+        rootDir: fileURLToPath(output),
         setupFiles: [{
           source: fileURLToPath(source),
           destination: fileURLToPath(destination)
@@ -44,7 +45,8 @@ describe('setup files', function() {
     const runner = new Runner();
 
     before(async function() {
-      await runner.setup(fileURLToPath(output), {
+      await runner.setup({
+        rootDir: fileURLToPath(output),
         setupFiles: [{ source, destination }]
       });
     });

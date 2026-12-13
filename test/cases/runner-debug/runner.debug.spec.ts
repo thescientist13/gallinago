@@ -46,7 +46,7 @@ describe('CLI Fixture w/debug (stdOut) enabled', function() {
 
     before(async function() {
       runner = new Runner();
-      await runner.setup(outputPath);
+      await runner.setup({ rootDir: outputPath });
       await runner.runCommand(
         `${fixturesPath}/cli.ts`, // binPath
         { args: fixturesPath } // options

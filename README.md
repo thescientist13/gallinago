@@ -31,27 +31,25 @@ $ npm install gallinago --dev
 
 ## Usage
 
-To use Gallinago, you will just need two things
-1. An absolute string path or `file:` URL object pointing to your CLI
-1. An absolute string path or `file:` URL object pointing to the directory you want Gallinago to run your CLI in
+Call `setup()` to use the directory containing your script as the CLI's working directory, then pass the path to your CLI to `runCommand()`. CLI paths can be absolute strings or `file:` URL objects.
 
 ```js
 import { Runner } from 'gallinago';
 
 const runner = new Runner();
+const cliPath = new URL('./path/to/your/cli.js', import.meta.url);
 
-const cliPath = new URL('./path/to/your/cli.js', import.meta.url); // required
-const buildDir = new URL('./build/', import.meta.url); // required
-
-// this will also create the directory as well
-await runner.setup(buildDir);
-
-// runs your CLI
-// use the args option to pass any args
+await runner.setup();
 await runner.runCommand(cliPath);
 
-// teardown buildDir
+// remove any files copied by setup
 await runner.teardown();
+```
+
+To run your CLI in a different directory, set the optional `rootDir` property. Gallinago creates that directory by default:
+
+```js
+await runner.setup({ rootDir: new URL('./build/', import.meta.url) });
 ```
 
 > _See [our tests](https://github.com/thescientist13/gallinago/blob/master/test/cases/runner-cli/runner.cli.spec.js) to see **Gallinago** in action!_
@@ -91,34 +89,55 @@ const runner = new Runner({
 
 ### Runner.setup (required)
 
-`Runner.setup` initializes a directory for your CLI to be run in. The directory can be an absolute string path or a `file:` URL object.  Returns a `Promise`.
+`Runner.setup` prepares the working directory for subsequent `runCommand()` calls. By default, it uses the directory containing the file that directly calls `setup()`, even when the process working directory differs. Returns a `Promise`.
 
 ```js
-await runner.setup(new URL('./build/', import.meta.url));
+await runner.setup();
 ```
 
-Optionally, you can provide "setup" files if you want to copy additional files into the target directory, say from _node_modules_ or a fixtures folder.  You can provide these files as an array of objects.
+`setup` accepts an optional options object:
 
-* `source`: string path or `file:` URL of the file to copy
-* `destination`: string path or `file:` URL of where to copy the file to
+- `rootDir` - an absolute string path or `file:` URL for the working directory (defaults to the calling file's directory)
+- `setupFiles` - an array of `{ source, destination }` objects to copy into the working directory (default is `[]`). Both `source` and `destination` accept string paths or `file:` URLs.
+- `create` - automatically create the working directory (default is `true`)
 
-The optional second argument is an options object with the following properties:
-- `setupFiles` - an array of `{ source, destination }` objects (default is `[]`)
-- `create` - automatically create the directory provided in the first param (default is `true`)
+#### rootDir
+
+To use a different working directory, set `rootDir`. Gallinago creates the directory by default:
 
 ```js
-await runner.setup(new URL('./build/', import.meta.url), {
+await runner.setup({ rootDir: new URL('./build/', import.meta.url) });
+```
+
+> _When calling through a helper, the default is the helper file's directory. If the caller has no filesystem path (for example, evaluated code), pass an explicit `rootDir`._
+
+#### setupFiles
+
+Copy files from _node_modules_ or a fixtures folder before running your CLI:
+
+```js
+await runner.setup({
   setupFiles: [{
     source: new URL('./node_modules/@webcomponents/webcomponentsjs/webcomponents-bundle.js', import.meta.url),
-    destination: new URL('./build/webcomponents-bundle.js', import.meta.url)
-  }],
-  create: true
+    destination: new URL('./webcomponents-bundle.js', import.meta.url)
+  }]
+});
+```
+
+#### create
+
+Set `create` to `false` to skip creating the working directory. The directory must exist before running your CLI:
+
+```js
+await runner.setup({
+  rootDir: new URL('./existing-project/', import.meta.url),
+  create: false
 });
 ```
 
 ### Runner.runCommand
 
-`Runner.runCommand` runs the script provided to Gallinago against the directory provided in `Runner.setup`. The script can be a string path or a `file:` URL object.  Use the `args` option to pass a string or array of arguments to your CLI (default is `[]`).  Returns a `Promise`.
+`Runner.runCommand` runs the script provided to Gallinago in the working directory selected by `Runner.setup`. The script can be a string path or a `file:` URL object.  Use the `args` option to pass a string or array of arguments to your CLI (default is `[]`).  Returns a `Promise`.
 
 ```js
 await runner.runCommand(
@@ -156,7 +175,7 @@ This is a callback function that is invoked with a string each time the child pr
 
 ```js
 before(async function () {
-  await runner.setup(outputPath);
+  await runner.setup();
 
   await new Promise((resolve, reject) => {
     runner.runCommand(
