@@ -30,7 +30,7 @@ describe('CLI Fixture', function() {
 
     before(async function() {
       runner = new Runner();
-      await runner.setup(outputPath);
+      await runner.setup({ rootDir: outputPath });
       await runner.runCommand(
         `${fixturesPath}/cli.ts`, // binPath
         { args: fixturesPath } // options
@@ -73,7 +73,7 @@ describe('CLI Fixture', function() {
 
     before(async function() {
       runner = new Runner();
-      await runner.setup(outputPath, { setupFiles });
+      await runner.setup({ rootDir: outputPath, setupFiles });
       await runner.runCommand(
         `${fixturesPath}/cli.ts`, // binPath
         { args: fixturesPath } // options

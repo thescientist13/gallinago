@@ -17,6 +17,7 @@ interface SetupFile {
 }
 
 interface SetupOptions {
+  rootDir?: string | URL;
   setupFiles?: SetupFile[];
   create?: boolean;
 }
@@ -29,11 +30,13 @@ interface RunCommandOptions {
 
 export interface RunnerInterface {
   /**
+   * Defaults to the directory of the file calling setup().
+   * @throws {Error} Rejects if the caller directory cannot be determined.
    * @throws {TypeError} Rejects if rootDir is an invalid file URL.
    * @throws {string} Rejects when rootDir is not an absolute path.
    * @throws {Error} Rejects if directory creation or file copying fails.
    */
-  setup(rootDir: string | URL, options?: SetupOptions): Promise<void>;
+  setup(options?: SetupOptions): Promise<void>;
   /**
    * @throws {TypeError} Throws synchronously if onStdOut or onStdErr is truthy and not a function.
    * @throws {TypeError} Rejects if binPath is an invalid file URL.
@@ -105,6 +108,35 @@ function createCommandError({ command, cwd, code = null, signal = null, stdout =
   });
 }
 
+// Find the file calling setup() by inspecting the call stack.
+// Restore the caller's stack settings afterward to preserve error reporting.
+function getSetupCallerDirectory(): string {
+  const prepareStackTrace = Object.getOwnPropertyDescriptor(Error, 'prepareStackTrace');
+  const stackTraceLimit = Error.stackTraceLimit;
+  let filename: string | null | undefined;
+
+  try {
+    Error.stackTraceLimit = 1;
+    Error.prepareStackTrace = (_error, frames) => frames;
+    const trace: { stack?: NodeJS.CallSite[] } = {};
+    Error.captureStackTrace(trace, Runner.prototype.setup);
+    filename = trace.stack?.[0]?.getFileName();
+  } finally {
+    Error.stackTraceLimit = stackTraceLimit;
+    if (prepareStackTrace) {
+      Object.defineProperty(Error, 'prepareStackTrace', prepareStackTrace);
+    } else {
+      Reflect.deleteProperty(Error, 'prepareStackTrace');
+    }
+  }
+
+  const callerPath = filename?.startsWith('file:') ? fileURLToPath(filename) : filename;
+  if (!callerPath || !path.isAbsolute(callerPath)) {
+    throw new Error('Cannot determine the setup caller directory; pass an explicit rootDir');
+  }
+  return path.dirname(callerPath);
+}
+
 class Runner implements RunnerInterface {
   declare enableStdOut: boolean;
   declare forwardParentArgs: boolean;
@@ -122,14 +154,17 @@ class Runner implements RunnerInterface {
   }
 
   /**
+   * Defaults to the directory of the file calling setup().
+   * @throws {Error} Rejects if the caller directory cannot be determined.
    * @throws {TypeError} Rejects if rootDir is an invalid file URL.
    * @throws {string} Rejects when rootDir is not an absolute path.
    * @throws {Error} Rejects if directory creation or file copying fails.
    */
-  setup(rootDir: string | URL, { setupFiles = [], create = true }: SetupOptions = {}): Promise<void> {
+  setup({ rootDir, setupFiles = [], create = true }: SetupOptions = {}): Promise<void> {
     this.setupFiles = setupFiles;
 
     return new Promise<void>((resolve, reject) => {
+      rootDir ??= getSetupCallerDirectory();
       // Convert file URLs to filesystem paths for OS normalization
       rootDir = typeof rootDir === 'string' ? rootDir : fileURLToPath(rootDir);
 

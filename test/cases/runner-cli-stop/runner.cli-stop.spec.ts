@@ -33,7 +33,7 @@ describe('Server Fixture for Manual Process Stop', function() {
             resolve();
           }
         };
-        runner.setup(outputPath).then(() =>
+        runner.setup({ rootDir: outputPath }).then(() =>
           runner.runCommand(
             `${fixturesPath}/server.ts`,
             { onStdOut }

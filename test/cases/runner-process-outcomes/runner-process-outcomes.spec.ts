@@ -88,7 +88,7 @@ describe('process outcomes', function() {
   it('should reject a spawn failure with its cause and working directory', async function() {
     const runner = new Runner();
     const missingDirectory = path.join(os.tmpdir(), 'gallinago-missing-' + randomUUID());
-    await runner.setup(missingDirectory, { create: false });
+    await runner.setup({ rootDir: missingDirectory, create: false });
 
     await assert.rejects(runner.runCommand(fixturePath), (error: CommandError) => {
       assert.equal(error.cwd, missingDirectory);

@@ -27,7 +27,7 @@ describe('Forward Parent Args', function() {
 
     before(async function() {
       runner = new Runner({ forwardParentArgs: true });
-      await runner.setup(outputPath);
+      await runner.setup({ rootDir: outputPath });
       await runner.runCommand(
         path.join(currentPath, 'cli.ts') // binPath
       );
